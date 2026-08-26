@@ -5,7 +5,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "iCitizen — 2025 Civics Test Practice",
   description:
-    "Study for the 2025 USCIS naturalization civics test (128 questions) with rotating multiple-choice quizzes.",
+    "Study for the 2025 USCIS naturalization civics test (128 questions) with rotating multiple-choice quizzes and typed answers graded like the oral test.",
 };
 
 export default function RootLayout({
@@ -21,7 +21,8 @@ export default function RootLayout({
             🗽 iCitizen
           </Link>
           <nav>
-            <Link href="/quiz">Take a test</Link>
+            <Link href="/quiz">Multiple choice</Link>
+            <Link href="/quiz/typed">Typed answers</Link>
             <Link href="/progress">Progress</Link>
             <Link href="/settings">Settings</Link>
           </nav>

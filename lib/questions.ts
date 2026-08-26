@@ -33,6 +33,12 @@ export interface Question {
   /** Answer depends on the user's state; configured in Settings */
   stateSpecific?: boolean;
   note?: string;
+  /**
+   * "Name five of the 13 original states" style questions: the multiple-choice
+   * `answers` are only sample groupings, so typed mode grades against the full
+   * pool and requires `count` distinct items from it.
+   */
+  listAnswer?: { count: number; pool: string[] };
 }
 
 const VERIFY_NOTE =
@@ -1135,6 +1141,24 @@ export const QUESTIONS: Question[] = [
       "Virginia, West Virginia, Alabama, Missouri, and Illinois",
     ],
     note: "The 13 original states: New Hampshire, Massachusetts, Rhode Island, Connecticut, New York, New Jersey, Pennsylvania, Delaware, Maryland, Virginia, North Carolina, South Carolina, Georgia.",
+    listAnswer: {
+      count: 5,
+      pool: [
+        "New Hampshire",
+        "Massachusetts",
+        "Rhode Island",
+        "Connecticut",
+        "New York",
+        "New Jersey",
+        "Pennsylvania",
+        "Delaware",
+        "Maryland",
+        "Virginia",
+        "North Carolina",
+        "South Carolina",
+        "Georgia",
+      ],
+    },
   },
   {
     id: 82,
@@ -1810,6 +1834,24 @@ export const QUESTIONS: Question[] = [
       "Groundhog Day, Earth Day, and Boxing Day",
     ],
     note: "National holidays: New Year’s Day; Martin Luther King, Jr. Day; Presidents Day (Washington’s Birthday); Memorial Day; Juneteenth; Independence Day; Labor Day; Columbus Day; Veterans Day; Thanksgiving Day; Christmas Day (any three).",
+    listAnswer: {
+      count: 3,
+      // "Day" is in parentheses so that "Christmas" counts as well as
+      // "Christmas Day" — people rarely say the whole name.
+      pool: [
+        "New Year’s (Day)",
+        "Martin Luther King, Jr. (Day)",
+        "Presidents (Day)",
+        "Memorial (Day)",
+        "Juneteenth",
+        "Independence (Day)",
+        "Labor (Day)",
+        "Columbus (Day)",
+        "Veterans (Day)",
+        "Thanksgiving (Day)",
+        "Christmas (Day)",
+      ],
+    },
   },
   {
     id: 127,

@@ -40,9 +40,21 @@ export default function Home() {
           picks <em>one</em> of them as the correct choice — and rotates through
           the alternatives on later tests, so keep practicing to see them all.
         </p>
-        <Link href="/quiz" className="btn">
-          Start a practice test
-        </Link>
+        <div className="quiz-actions" style={{ justifyContent: "flex-start" }}>
+          <Link href="/quiz" className="btn">
+            Multiple choice test
+          </Link>
+          <Link href="/quiz/typed" className="btn secondary">
+            Typed answers test
+          </Link>
+        </div>
+        <p className="lead" style={{ marginBottom: 0 }}>
+          <strong>Typed answers</strong> hide the alternatives: you write the
+          answer in your own words and it is graded on meaning, the way the
+          officer judges your spoken answer. Wording, spelling and word order
+          are forgiving; a genuinely ambiguous answer is handed back to you to
+          call.
+        </p>
       </div>
 
       <div className="card">
@@ -98,8 +110,10 @@ export default function Home() {
           </li>
           <li>
             The real test is oral: the officer reads the question and you answer
-            in your own words — no multiple choice. Use this app to learn the
-            content, then practice saying the answers out loud.
+            in your own words — no multiple choice. Learn the content with
+            multiple choice, then switch to{" "}
+            <Link href="/quiz/typed">typed answers</Link> to check you can
+            produce them from memory, and practice saying them out loud.
           </li>
         </ul>
       </div>

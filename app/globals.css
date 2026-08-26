@@ -11,6 +11,9 @@
   --wrong: #b91c1c;
   --wrong-bg: #fef2f2;
   --accent-bg: #eef2ff;
+  --maybe: #854d0e;
+  --maybe-bg: #fefce8;
+  --maybe-border: #eab308;
 }
 
 * {
@@ -234,6 +237,10 @@ a {
   background: var(--wrong-bg);
 }
 
+.feedback.maybe {
+  background: var(--maybe-bg);
+}
+
 .feedback h3 {
   margin: 0 0 0.4rem;
   font-size: 1rem;
@@ -271,6 +278,81 @@ a {
 .badge.warn {
   background: #fef9c3;
   color: #854d0e;
+}
+
+/* ---- typed answer mode ---- */
+
+.mode-switch {
+  display: inline-flex;
+  gap: 0.25rem;
+  padding: 0.2rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg);
+}
+
+.mode-switch a {
+  padding: 0.25rem 0.85rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  color: var(--muted);
+}
+
+.mode-switch a.active {
+  background: var(--card);
+  color: var(--primary-dark);
+  box-shadow: 0 1px 2px rgba(26, 34, 51, 0.12);
+}
+
+.typed-input {
+  width: 100%;
+  padding: 0.8rem 1rem;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--text);
+  font: inherit;
+  font-size: 1.05rem;
+  resize: vertical;
+}
+
+.typed-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+/* Graded answers stay readonly rather than disabled, so the box keeps focus and
+   Enter still moves to the next question. */
+.typed-input[readonly] {
+  background: var(--bg);
+  color: var(--muted);
+}
+
+.typed-hint {
+  margin: 0.4rem 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.btn.link {
+  background: none;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: underline;
+  padding: 0.75rem 0.5rem;
+}
+
+.btn.link:hover {
+  background: none;
+  color: var(--text);
+}
+
+.grade-actions {
+  align-items: center;
+  flex-wrap: wrap;
 }
 
 /* ---- results ---- */
@@ -316,6 +398,11 @@ a {
 
 .review-item .a.miss {
   color: var(--wrong);
+}
+
+.review-item .a.official {
+  color: var(--muted);
+  font-size: 0.88rem;
 }
 
 /* ---- progress page ---- */

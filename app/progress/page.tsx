@@ -106,6 +106,7 @@ export default function ProgressPage() {
                 {h.passed ? "✓ Passed" : "✗ Failed"} — {h.correct}/{h.total}
               </span>{" "}
               <span style={{ color: "var(--muted)", fontSize: "0.85rem" }}>
+                {h.mode === "typed" ? "typed" : "multiple choice"} ·{" "}
                 {new Date(h.date).toLocaleString()}
               </span>
             </div>
