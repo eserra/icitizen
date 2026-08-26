@@ -9,11 +9,16 @@ const STATE_KEY = "icitizen:stateAnswers";
 /** questionId -> answerIndex -> times shown as the correct option */
 export type ExposureMap = Record<string, Record<string, number>>;
 
+/** How the user answers: pick from four options, or type the answer blind. */
+export type QuizMode = "choice" | "typed";
+
 export interface TestRecord {
   date: string;
   correct: number;
   total: number;
   passed: boolean;
+  /** Absent on tests taken before typed mode existed; those were all multiple choice. */
+  mode?: QuizMode;
 }
 
 export interface StateAnswers {
@@ -51,9 +56,14 @@ export function recordExposure(questionId: number, answerIndex: number) {
   writeJSON(EXPOSURE_KEY, map);
 }
 
-export function recordTest(correct: number, total: number, passed: boolean) {
+export function recordTest(
+  correct: number,
+  total: number,
+  passed: boolean,
+  mode: QuizMode = "choice"
+) {
   const history = getHistory();
-  history.push({ date: new Date().toISOString(), correct, total, passed });
+  history.push({ date: new Date().toISOString(), correct, total, passed, mode });
   writeJSON(HISTORY_KEY, history);
 }
 
@@ -67,9 +77,9 @@ export function resetProgress() {
 
 export interface QuizItem {
   question: Question;
-  /** Multiple choice options, shuffled. Empty for self-graded items. */
+  /** Multiple choice options, shuffled. Empty in typed mode and for self-graded items. */
   options: string[];
-  /** Index into `options` of the correct option (-1 for self-graded). */
+  /** Index into `options` of the correct option (-1 when there are no options). */
   correctOption: number;
   /** Index into question.answers of the acceptable answer used this round. */
   answerIndex: number;
@@ -119,8 +129,15 @@ const STATE_ANSWER_FIELD: Record<number, keyof StateAnswers> = {
  * Build a new 20-question test (mirrors the real 2025 test: 20 of 128 questions).
  * State-specific questions are included as self-graded cards only when the user
  * has entered their answers in Settings.
+ *
+ * In typed mode there are no options to build: the user never sees alternatives,
+ * and any USCIS-acceptable answer counts, so `answerIndex` only picks which
+ * answer to lead with when the result is revealed.
  */
-export function buildTest(size: number = TEST_SIZE): QuizItem[] {
+export function buildTest(
+  size: number = TEST_SIZE,
+  mode: QuizMode = "choice"
+): QuizItem[] {
   const exposure = getExposure();
   const stateAnswers = getStateAnswers();
 
@@ -145,6 +162,15 @@ export function buildTest(size: number = TEST_SIZE): QuizItem[] {
       };
     }
     const answerIndex = pickLeastSeenAnswer(q, exposure);
+    if (mode === "typed") {
+      return {
+        question: q,
+        options: [],
+        correctOption: -1,
+        answerIndex,
+        selfGraded: false,
+      };
+    }
     const correct = q.answers[answerIndex];
     const distractors = shuffle(q.distractors).slice(0, 3);
     const options = shuffle([correct, ...distractors]);

@@ -6,6 +6,14 @@ questions; the officer asks 20 and you need 12 correct to pass).
 
 ## Features
 
+- **Two ways to practice** — *multiple choice* to learn the material, and
+  *typed answers* to check you can produce it from memory. Both are full
+  20-question tests; typed mode is an addition, not a replacement.
+- **Typed answers, graded on meaning** — the alternatives are hidden, you write
+  the answer in your own words, and a local scoring engine decides whether it
+  is right. Any USCIS-acceptable answer counts, not just the one the test
+  happened to pick. Genuinely ambiguous answers come back as *close* for you to
+  call, and you can override any grade.
 - **Realistic practice tests** — 20 random questions per test, pass at 12/20,
   multiple choice with plausible wrong answers.
 - **Answer rotation** — many official questions accept several answers. Each
@@ -21,6 +29,47 @@ questions; the officer asks 20 and you need 12 correct to pass).
 - **Change-prone answers flagged** — questions about current officeholders are
   marked, with a pointer to
   [uscis.gov/citizenship/testupdates](https://www.uscis.gov/citizenship/testupdates).
+
+## How typed answers are graded
+
+`lib/scoring.ts` is a deterministic, offline matcher — no network, no model —
+so grading is fast, private and reproducible. It works in three steps:
+
+1. **Normalize** — case, punctuation, accents and articles are stripped;
+   plurals and verb endings are folded to a stem; "U.S.", "USA" and "United
+   States" become one token; spelled-out numbers become digits, so
+   `twenty-seven`, `27` and a misspelled `twnty-seven` all compare equal.
+2. **Expand** — USCIS marks optional wording in parentheses, so
+   `The President (of the United States)` is expanded into every combination of
+   keeping and dropping those groups. Each becomes an answer you may have typed.
+3. **Grade in tiers** — exact match, then same words in another order, then
+   whole-string edit distance for typos, then key-term coverage. The result is
+   `correct`, `close` or `incorrect`; only `correct` is auto-accepted.
+
+Two deliberate choices keep it honest. Unmatched words *before* the answer are
+penalized in full while words *after* it are nearly free, because English puts
+qualifiers in front: "Congress makes laws" elaborates, but "**vice** president"
+is a different answer. And a negation the official answer lacks is never
+auto-accepted.
+
+Measured against the shipped question bank (`npm test` covers the behavior
+below):
+
+| | result |
+|---|---|
+| All 479 official answers and parenthetical variants | 100% graded correct |
+| All 496 multiple-choice distractors | 0% graded correct |
+| Answers retyped with one typo | 91% correct, 4% close |
+| Answers wrapped in a sentence, or with articles/punctuation/parentheses dropped | 100% correct |
+
+## Tests
+
+```bash
+npm test
+```
+
+Runs the scoring-engine suite on Node's built-in test runner (no test framework
+dependency; Node 22+ for TypeScript stripping).
 
 ## Deploy to Vercel
 
