@@ -180,6 +180,10 @@ export default function QuizRunner({ mode }: { mode: QuizMode }) {
   }
 
   function handleSelfGrade(gotIt: boolean) {
+    // Self-graded questions have no answer to rotate (answerIndex is -1), but
+    // they must still count as asked — otherwise selection sees them as never
+    // seen and puts them in every single test.
+    recordExposure(q.id, item.answerIndex);
     const next = [
       ...answered,
       { item, correct: gotIt, shownAnswer: item.revealAnswer ?? "" },
