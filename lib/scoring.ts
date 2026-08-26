@@ -433,65 +433,98 @@ function scoreVariant(input: Normalized, reference: Normalized, strict = false):
 
 // ---------- list questions ("Name five of the 13 original states") ----------
 
-/** Split typed input into the fragments of a list answer. */
-function splitItems(text: string): string[] {
-  return text
-    .split(/\s*(?:,|;|\band\b|\n|\/|\u2022)\s*/i)
-    .map((s) => s.trim())
-    .filter(Boolean);
+// Words that join items but never belong to one. Stripped before segmenting so
+// "Virginia and Georgia" reads as two items rather than one three-token phrase.
+const LIST_CONNECTORS = new Set(["and", "or", "plus"]);
+
+/** A window of an already-normalized answer, ready to compare against the pool. */
+function sliceNormalized(source: Normalized, start: number, end: number): Normalized {
+  const tokens = source.tokens.slice(start, end);
+  return {
+    text: tokens.join(" "),
+    tokens,
+    stems: source.stems.slice(start, end),
+    negated: false,
+  };
 }
 
-/** Best pool entry for one typed item, ignoring entries already claimed. */
-function bestPoolMatch(
-  item: string,
-  pool: string[],
-  taken: Set<number>
-): { index: number; score: number } {
-  const normItem = normalize(item);
-  if (!normItem.text) return { index: -1, score: 0 };
-  let index = -1;
-  let score = 0;
-  pool.forEach((candidate, i) => {
-    if (taken.has(i)) return;
-    for (const variant of answerVariants(candidate)) {
-      const result = scoreVariant(normItem, normalize(variant), true);
-      if (result.score > score) {
-        score = result.score;
-        index = i;
-      }
-    }
-  });
-  return { index, score };
+/**
+ * Does this window of the user's answer name exactly this pool entry?
+ *
+ * `extra === 0` is the point: the window has to be fully accounted for by the
+ * entry, with nothing spilling over. Scoring alone is not enough — one stray
+ * token sits inside the extra-word allowance, so "New Year's Day Memorial"
+ * scores as "New Year's Day" and swallows the item after it.
+ */
+function windowNamesEntry(window: Normalized, entry: string): boolean {
+  if (!window.text) return false;
+  for (const variant of answerVariants(entry)) {
+    const reference = normalize(variant);
+    if (!reference.text) continue;
+    if (coverage(window, reference, true).extra > 0) continue;
+    if (scoreVariant(window, reference, true).score >= CORRECT_THRESHOLD) return true;
+  }
+  return false;
 }
-
-const MAX_REJOIN = 3;
 
 function gradeList(
   input: string,
   list: NonNullable<Question["listAnswer"]>,
   answers: string[]
 ): GradeResult {
-  const fragments = splitItems(input);
-  const matched = new Set<number>();
+  // Longest pool entry, in tokens — the widest window worth trying.
+  const maxWindow = list.pool.reduce(
+    (longest, entry) =>
+      answerVariants(entry).reduce(
+        (best, v) => Math.max(best, normalize(v).tokens.length),
+        longest
+      ),
+    1
+  );
 
-  // Commas separate items, but they also appear inside them ("Martin Luther
-  // King, Jr. Day"). Take the shortest run of fragments that matches a pool
-  // entry, extending only when the shorter run matches nothing — so a name
-  // split by its own comma is rejoined without swallowing the next item.
+  const full = normalize(input);
+  // Keep a connector if some pool entry actually uses it as a word.
+  const droppable = new Set(
+    [...LIST_CONNECTORS].filter(
+      (c) => !list.pool.some((entry) => normalize(entry).tokens.includes(c))
+    )
+  );
+  const keep = full.tokens
+    .map((t, i) => (droppable.has(t) ? -1 : i))
+    .filter((i) => i >= 0);
+  const answer: Normalized = {
+    text: keep.map((i) => full.tokens[i]).join(" "),
+    tokens: keep.map((i) => full.tokens[i]),
+    stems: keep.map((i) => full.stems[i]),
+    negated: false,
+  };
+
+  // Walk the answer, taking the longest run of words that names an unclaimed
+  // item. Punctuation is a hint, not a requirement: people separate items with
+  // commas, newlines, or nothing at all.
+  //
+  // Words that name nothing are stepped over, which is what lets "i think new
+  // york, georgia, ..." and numbered lists work. The cost is that a wrong name
+  // built on a right one still counts — "West Virginia" reads as Virginia,
+  // "Christmas Eve" as Christmas. Rejecting those would mean rejecting any
+  // unrecognized neighbouring word, which throws out the verbose answers this
+  // is here to accept.
+  const matched = new Set<number>();
   let i = 0;
-  while (i < fragments.length) {
-    let chosen = { index: -1, span: 1 };
-    const maxSpan = Math.min(MAX_REJOIN, fragments.length - i);
-    for (let span = 1; span <= maxSpan; span++) {
-      const candidate = fragments.slice(i, i + span).join(" ");
-      const { index, score } = bestPoolMatch(candidate, list.pool, matched);
-      if (score >= CORRECT_THRESHOLD) {
-        chosen = { index, span }; // shortest span that matches wins
+  while (i < answer.tokens.length) {
+    let consumed = 0;
+    for (let width = Math.min(maxWindow, answer.tokens.length - i); width >= 1; width--) {
+      const window = sliceNormalized(answer, i, i + width);
+      const hit = list.pool.findIndex(
+        (entry, index) => !matched.has(index) && windowNamesEntry(window, entry)
+      );
+      if (hit >= 0) {
+        matched.add(hit);
+        consumed = width;
         break;
       }
     }
-    if (chosen.index >= 0) matched.add(chosen.index);
-    i += chosen.span;
+    i += consumed || 1;
   }
 
   const need = list.count;

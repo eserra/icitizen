@@ -46,6 +46,12 @@ so grading is fast, private and reproducible. It works in three steps:
    whole-string edit distance for typos, then key-term coverage. The result is
    `correct`, `close` or `incorrect`; only `correct` is auto-accepted.
 
+List questions ("Name five of the 13 original states") are segmented by walking
+the words and taking the longest run that names an item not yet claimed, rather
+than splitting on punctuation — people separate items with commas, newlines, or
+nothing at all. A run only counts if the item accounts for every word in it, so
+one item cannot swallow the next.
+
 Two deliberate choices keep it honest. Unmatched words *before* the answer are
 penalized in full while words *after* it are nearly free, because English puts
 qualifiers in front: "Congress makes laws" elaborates, but "**vice** president"

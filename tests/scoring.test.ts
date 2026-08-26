@@ -298,6 +298,37 @@ describe("gradeQuestion — list questions", () => {
     assert.equal(result.verdict, "correct");
   });
 
+  it("accepts items separated by whatever the user typed, or nothing at all", () => {
+    // The reported bug: two of the four commas were missing.
+    for (const input of [
+      "New York, North Carolina, Georgia, South Carolina, Virginia",
+      "New York, North Carolina Georgia, South Carolina Virginia",
+      "New York North Carolina Georgia South Carolina Virginia",
+      "New York; North Carolina; Georgia; South Carolina; Virginia",
+      "New York / North Carolina / Georgia / South Carolina / Virginia",
+      "Virginia and Georgia and Delaware and Maryland and Pennsylvania",
+      "1. New York 2. Georgia 3. Virginia 4. Delaware 5. Maryland",
+      "i think new york, georgia, virginia, delaware and maryland",
+    ]) {
+      assert.equal(
+        gradeQuestion(input, states as never).verdict,
+        "correct",
+        `expected "${input}" to be correct`
+      );
+    }
+  });
+
+  it("does not let a run of words swallow the item after it", () => {
+    // "New Year's Day Memorial" scores as "New Year's Day" on its own; only the
+    // no-leftovers rule stops it from eating Memorial Day.
+    const holidays = QUESTIONS.find((q) => q.id === 126)!;
+    const r = gradeQuestion("New Year's Day Memorial Day Independence Day", holidays);
+    assert.equal(r.verdict, "correct", r.reason);
+    assert.match(r.reason, /New Year/);
+    assert.match(r.reason, /Memorial/);
+    assert.match(r.reason, /Independence/);
+  });
+
   it("accepts newline-separated items with typos", () => {
     const result = gradeQuestion(
       "Massachusets\nRhode Island\nConneticut\nNew York\nNew Jersey",

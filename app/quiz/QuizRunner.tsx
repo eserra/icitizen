@@ -341,9 +341,7 @@ export default function QuizRunner({ mode }: { mode: QuizMode }) {
                 }}
               />
               {q.listAnswer && !typedState && (
-                <p className="typed-hint">
-                  Name {q.listAnswer.count}, separated by commas.
-                </p>
+                <p className="typed-hint">Name {q.listAnswer.count}.</p>
               )}
               {!typedState && (
                 <div className="quiz-actions">
