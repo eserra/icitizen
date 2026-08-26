@@ -22,6 +22,7 @@ export default function ProgressPage() {
   const totalSeen = coverage.reduce((s, c) => s + c.seen, 0);
   const totalAnswers = coverage.reduce((s, c) => s + c.total, 0);
   const fullySeen = coverage.filter((c) => c.seen === c.total).length;
+  const questionsSeen = coverage.filter((c) => c.seen > 0).length;
 
   const sections = [...new Set(coverage.map((c) => c.question.section))] as Section[];
 
@@ -46,6 +47,11 @@ export default function ProgressPage() {
           the correct choice. This page shows how many of each question’s
           acceptable answers you have already seen as the correct option.
         </p>
+        <p>
+          Tests draw from whatever you have been asked least, so “Questions
+          seen” fills up quickly; “fully covered” takes longer, because it needs
+          every acceptable answer to a question, not just one.
+        </p>
         <div className="stat-row">
           <div className="stat">
             <div className="value">
@@ -54,6 +60,12 @@ export default function ProgressPage() {
             <div className="label">
               Answers seen ({totalSeen}/{totalAnswers})
             </div>
+          </div>
+          <div className="stat">
+            <div className="value">
+              {questionsSeen}/{coverage.length}
+            </div>
+            <div className="label">Questions seen</div>
           </div>
           <div className="stat">
             <div className="value">

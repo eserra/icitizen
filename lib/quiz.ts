@@ -1,4 +1,5 @@
 import { QUESTIONS, Question, TEST_SIZE } from "./questions";
+import { selectQuestions, shuffle } from "./selection";
 
 // ---------- localStorage persistence ----------
 
@@ -6,7 +7,14 @@ const EXPOSURE_KEY = "icitizen:exposure";
 const HISTORY_KEY = "icitizen:history";
 const STATE_KEY = "icitizen:stateAnswers";
 
-/** questionId -> answerIndex -> times shown as the correct option */
+/**
+ * questionId -> answerIndex -> times shown as the correct option.
+ *
+ * Self-graded (state) questions record under `-1`: they have no acceptable
+ * answer to rotate, but they still need to count as asked so test selection
+ * does not treat them as permanently unseen. Readers that walk a question's
+ * real answers by index skip `-1` for free.
+ */
 export type ExposureMap = Record<string, Record<string, number>>;
 
 /** How the user answers: pick from four options, or type the answer blind. */
@@ -56,6 +64,15 @@ export function recordExposure(questionId: number, answerIndex: number) {
   writeJSON(EXPOSURE_KEY, map);
 }
 
+/** How many times each question has been asked, across all its answers. */
+export function timesAsked(exposure: ExposureMap): Record<number, number> {
+  const totals: Record<number, number> = {};
+  for (const [id, counts] of Object.entries(exposure)) {
+    totals[Number(id)] = Object.values(counts).reduce((sum, n) => sum + n, 0);
+  }
+  return totals;
+}
+
 export function recordTest(
   correct: number,
   total: number,
@@ -87,15 +104,6 @@ export interface QuizItem {
   selfGraded: boolean;
   /** The answer to display for self-graded items. */
   revealAnswer?: string;
-}
-
-function shuffle<T>(arr: T[]): T[] {
-  const a = [...arr];
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }
 
 /**
@@ -130,6 +138,9 @@ const STATE_ANSWER_FIELD: Record<number, keyof StateAnswers> = {
  * State-specific questions are included as self-graded cards only when the user
  * has entered their answers in Settings.
  *
+ * Questions are not drawn uniformly — see lib/selection.ts. The test favours
+ * whatever you have been asked least, so the whole bank comes round quickly.
+ *
  * In typed mode there are no options to build: the user never sees alternatives,
  * and any USCIS-acceptable answer counts, so `answerIndex` only picks which
  * answer to lead with when the result is revealed.
@@ -147,7 +158,7 @@ export function buildTest(
     return Boolean(field && stateAnswers[field]?.trim());
   });
 
-  const selected = shuffle(eligible).slice(0, size);
+  const selected = selectQuestions(eligible, timesAsked(exposure), size);
 
   return selected.map((q) => {
     if (q.stateSpecific) {

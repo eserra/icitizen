@@ -36,6 +36,11 @@ export default function Home() {
           <strong>{PASS_SCORE} correct</strong> to pass.
         </p>
         <p className="lead">
+          Tests favour the questions you have been asked least, so the whole
+          bank comes round in about eight tests instead of thirty. A few slots
+          each test go to questions you have already met, so nothing goes stale.
+        </p>
+        <p className="lead">
           Many questions have several acceptable answers. Each practice test
           picks <em>one</em> of them as the correct choice — and rotates through
           the alternatives on later tests, so keep practicing to see them all.

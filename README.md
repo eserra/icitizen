@@ -16,6 +16,11 @@ questions; the officer asks 20 and you need 12 correct to pass).
   call, and you can override any grade.
 - **Realistic practice tests** — 20 random questions per test, pass at 12/20,
   multiple choice with plausible wrong answers.
+- **Coverage-first question picking** — each test draws mostly from the
+  questions you have been asked least, holding five of the twenty slots for
+  ones you have already met. The whole 128-question bank comes round in about
+  eight tests; a uniform random draw takes about thirty-one, and re-drills what
+  you know at the same rate as what you have never seen.
 - **Answer rotation** — many official questions accept several answers. Each
   test picks *one* acceptable answer as the correct choice and rotates through
   the alternatives on later tests, so repeated practice exposes you to every
